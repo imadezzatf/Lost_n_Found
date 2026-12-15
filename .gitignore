@@ -1,0 +1,12 @@
+.agents/
+.codex/
+.opencode/
+
+AGENTS.md
+
+.env
+.env/
+*.env
+
+node+modules/
+vendor/
