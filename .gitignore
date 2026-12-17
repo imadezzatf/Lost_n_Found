@@ -3,6 +3,7 @@
 .opencode/
 
 AGENTS.md
+anti-slop/
 
 .env
 .env/

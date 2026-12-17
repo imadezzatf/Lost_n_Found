@@ -1,6 +1,7 @@
 package id.temuin.ui;
 
 import id.temuin.dao.UserDao;
+import id.temuin.dao.impl.UserDaoImpl;
 import id.temuin.model.User;
 import id.temuin.util.DialogHelper;
 import id.temuin.util.Session;
@@ -14,6 +15,7 @@ public class LoginFrame extends JFrame {
 
     private final JTextField usernameField = new JTextField(20);
     private final JPasswordField passwordField = new JPasswordField(20);
+    private final UserDao userDao = new UserDaoImpl();
 
     public LoginFrame() {
         setTitle("Temuin - Login");
@@ -61,8 +63,12 @@ public class LoginFrame extends JFrame {
         loginBtn.addActionListener(e -> doLogin());
 
         JButton registerBtn = new JButton("Register / Daftar Akun");
-        registerBtn.setEnabled(false);
+        registerBtn.setEnabled(true);
         registerBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
+        registerBtn.addActionListener(e -> {
+            RegisterDialog dialog = new RegisterDialog(this);
+            dialog.setVisible(true);
+        });
 
         card.add(title);
         card.add(Box.createVerticalStrut(6));
@@ -92,18 +98,21 @@ public class LoginFrame extends JFrame {
             return;
         }
 
-        UserDao dao = new UserDao();
-        User user = dao.login(username, password);
-        if (user == null) {
-            DialogHelper.error(this, "Username atau Password Salah!");
-            return;
+        try {
+            User user = userDao.login(username, password);
+            if (user == null) {
+                DialogHelper.error(this, "Username atau Password Salah!");
+                return;
+            }
+            Session.setCurrentUser(user);
+            SwingUtilities.invokeLater(() -> {
+                MainFrame main = new MainFrame();
+                main.setVisible(true);
+                this.dispose();
+            });
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            DialogHelper.error(this, "Tidak dapat terhubung ke database");
         }
-
-        Session.setCurrentUser(user);
-        SwingUtilities.invokeLater(() -> {
-            MainFrame main = new MainFrame();
-            main.setVisible(true);
-            this.dispose();
-        });
     }
 }
