@@ -12,31 +12,27 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class DashboardDao {
-    public int countFoundAvailable() {
+    public int countFoundAvailable() throws Exception {
         String sql = "SELECT COUNT(*) FROM found_items WHERE status = 'Tersedia'";
         try (Connection conn = DbConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             if (rs.next()) return rs.getInt(1);
-        } catch (Exception e) {
-            e.printStackTrace();
         }
         return 0;
     }
 
-    public int countLostSearching() {
+    public int countLostSearching() throws Exception {
         String sql = "SELECT COUNT(*) FROM lost_items WHERE status = 'Dicari'";
         try (Connection conn = DbConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             if (rs.next()) return rs.getInt(1);
-        } catch (Exception e) {
-            e.printStackTrace();
         }
         return 0;
     }
 
-    public List<FoundSummary> latestFound(int limit) {
+    public List<FoundSummary> latestFound(int limit) throws Exception {
         List<FoundSummary> list = new ArrayList<>();
         String sql = "SELECT fi.id, fi.nama_barang, c.nama_kategori, fi.tanggal_ditemukan, fi.status " +
                 "FROM found_items fi JOIN categories c ON c.id = fi.category_id " +
@@ -55,13 +51,11 @@ public class DashboardDao {
                     list.add(s);
                 }
             }
-        } catch (Exception e) {
-            e.printStackTrace();
         }
         return list;
     }
 
-    public List<LostSummary> latestLost(int limit) {
+    public List<LostSummary> latestLost(int limit) throws Exception {
         List<LostSummary> list = new ArrayList<>();
         String sql = "SELECT li.id, li.nama_barang, c.nama_kategori, li.tanggal_hilang, li.status " +
                 "FROM lost_items li JOIN categories c ON c.id = li.category_id " +
@@ -80,8 +74,6 @@ public class DashboardDao {
                     list.add(s);
                 }
             }
-        } catch (Exception e) {
-            e.printStackTrace();
         }
         return list;
     }

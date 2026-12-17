@@ -1,11 +1,13 @@
 package id.temuin.ui;
 
 import id.temuin.dao.DashboardDao;
-import id.temuin.dao.UserDao;
+import id.temuin.dao.UserProfileDao;
+import id.temuin.dao.impl.UserProfileDaoImpl;
 import id.temuin.model.FoundSummary;
 import id.temuin.model.LostSummary;
 import id.temuin.model.User;
 import id.temuin.model.UserProfile;
+import id.temuin.util.DialogHelper;
 import id.temuin.util.Session;
 
 import javax.swing.*;
@@ -16,6 +18,7 @@ import java.util.List;
 public class MainFrame extends JFrame {
     private final Color primary = new Color(4, 50, 34); // #043222
     private final Color secondary = new Color(239, 224, 205); // #EFE0CD
+    private final UserProfileDao userProfileDao = new UserProfileDaoImpl();
 
     public MainFrame() {
         setTitle("Temuin - Dashboard");
@@ -25,8 +28,27 @@ public class MainFrame extends JFrame {
         setMinimumSize(new Dimension(1024, 680));
 
         setLayout(new BorderLayout());
+        setJMenuBar(buildMenuBar());
         add(buildTopBar(), BorderLayout.NORTH);
         add(buildDashboardPanel(), BorderLayout.CENTER);
+    }
+
+    private JMenuBar buildMenuBar() {
+        JMenuBar bar = new JMenuBar();
+        JMenu menuNav = new JMenu("Navigasi");
+        JMenuItem miDashboard = new JMenuItem("Dashboard (aktif)");
+        JMenuItem miKehilangan = new JMenuItem("Kehilangan (preview)");
+        JMenuItem miTemuan = new JMenuItem("Temuan (preview)");
+        JMenuItem miLaporanSaya = new JMenuItem("Laporan Saya (preview)");
+        miKehilangan.setEnabled(false);
+        miTemuan.setEnabled(false);
+        miLaporanSaya.setEnabled(false);
+        menuNav.add(miDashboard);
+        menuNav.add(miKehilangan);
+        menuNav.add(miTemuan);
+        menuNav.add(miLaporanSaya);
+        bar.add(menuNav);
+        return bar;
     }
 
     private JPanel buildTopBar() {
@@ -53,11 +75,14 @@ public class MainFrame extends JFrame {
 
         User u = Session.getCurrentUser();
         String label = u != null ? u.getUsername() : "User";
-        UserDao ud = new UserDao();
         if (u != null) {
-            UserProfile p = ud.findProfileByUserId(u.getId());
-            if (p != null && p.getNamaLengkap() != null && !p.getNamaLengkap().isBlank()) {
-                label = p.getNamaLengkap();
+            try {
+                UserProfile p = userProfileDao.findProfileByUserId(u.getId());
+                if (p != null && p.getNamaLengkap() != null && !p.getNamaLengkap().isBlank()) {
+                    label = p.getNamaLengkap();
+                }
+            } catch (Exception ex) {
+                ex.printStackTrace();
             }
         }
         JButton profileBtn = new JButton(label + " ▾");
@@ -108,16 +133,28 @@ public class MainFrame extends JFrame {
         panel.add(heading, BorderLayout.NORTH);
 
         DashboardDao dao = new DashboardDao();
-        int foundAvail = dao.countFoundAvailable();
-        int lostSearch = dao.countLostSearching();
+        int foundAvail;
+        int lostSearch;
+        List<FoundSummary> founds;
+        List<LostSummary> losts;
+        try {
+            foundAvail = dao.countFoundAvailable();
+            lostSearch = dao.countLostSearching();
+            founds = dao.latestFound(5);
+            losts = dao.latestLost(5);
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            DialogHelper.error(this, "Tidak dapat terhubung ke database");
+            foundAvail = 0;
+            lostSearch = 0;
+            founds = List.of();
+            losts = List.of();
+        }
 
         JPanel cards = new JPanel(new GridLayout(1, 2, 12, 12));
         cards.setOpaque(false);
         cards.add(makeCard("Barang Temuan Tersedia", String.valueOf(foundAvail)));
         cards.add(makeCard("Laporan Kehilangan Dicari", String.valueOf(lostSearch)));
-
-        List<FoundSummary> founds = dao.latestFound(5);
-        List<LostSummary> losts = dao.latestLost(5);
 
         JPanel tables = new JPanel(new GridLayout(1, 2, 12, 12));
         tables.setOpaque(false);

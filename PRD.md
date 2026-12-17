@@ -27,7 +27,7 @@
 
 ### Model Autentikasi, Registrasi, & Hak Akses
 - **Login & Register:** User dapat masuk menggunakan akun yang sudah ada maupun mendaftar akun baru melalui tombol **"Register / Daftar Akun"** di halaman Login. Selain registrasi mandiri, database menyediakan **seed akun awal** untuk peran **Mahasiswa**, **Karyawan**, dan **Satpam**.
-- **Hak Akses Fase MVP:** Semua pengguna yang berhasil login memiliki **hak akses yang sama** (dapat melihat Dashboard, Halaman Kehilangan, Halaman Temuan, Detail Barang, membuat laporan temuan/kehilangan, serta memproses konfirmasi klaim/serah terima).
+- **Hak Akses Fase MVP:** Semua pengguna yang berhasil login memiliki **hak akses yang sama** (dapat melihat Dashboard, Halaman Kehilangan, Halaman Temuan, Halaman Laporan Saya, Detail Barang, membuat laporan temuan/kehilangan, serta memproses konfirmasi klaim/serah terima). Pada Halaman Laporan Saya, user hanya dapat mengubah atau menghapus laporan yang dibuat oleh akunnya sendiri.
 - **Rencana Tentatif (Fase Lanjutan):** Pemisahan hak akses berbasis peran (*Role-Based Access Control* / RBAC), misalnya membedakan kewenangan Admin, Satpam/Petugas, Karyawan, dan Mahasiswa untuk kelola pos satpam, hapus data, atau verifikasi serah terima.
 
 ---
@@ -50,7 +50,7 @@
   - Subclass `FoundItem extends ItemReport` (atribut khusus: `lokasiDitemukan`, `securityPostId` *(opsional)*, `tanggalDitemukan`)
   - Subclass `LostItem extends ItemReport` (atribut khusus: `lokasiTerakhir`, `tanggalHilang`)
 - **`dao`**: Kelas/interface akses PostgreSQL via JDBC (`UserDao`, `FoundItemDao`, `LostItemDao`, `CategoryDao`, `SecurityPostDao`, `ItemReceiptDao`).
-- **`ui`**: Halaman Swing berbasis `JFrame` / `JPanel` (`LoginFrame`, `RegisterDialog`/`RegisterPanel`, `MainFrame` dengan navigasi ke `DashboardPanel`, `LostItemsPanel`, `FoundItemsPanel`, `LostReportFormPanel`, `FoundReportFormPanel`, `ItemDetailDialog`, `ClaimHandoverDialog`).
+- **`ui`**: Halaman Swing berbasis `JFrame` / `JPanel` (`LoginFrame`, `RegisterDialog`/`RegisterPanel`, `MainFrame` dengan navigasi ke `DashboardPanel`, `LostItemsPanel`, `FoundItemsPanel`, `MyReportsPanel`, `LostReportFormPanel`, `FoundReportFormPanel`, `ItemDetailDialog`, `ClaimHandoverDialog`).
 - **`util`**: Koneksi JDBC (`DbConnection`), helper upload/preview gambar (`ImageHelper`), validasi & dialog konfirmasi/notifikasi (`DialogHelper`).
 
 ---
@@ -110,6 +110,14 @@
    - **Jika Tidak:** Tetap di form konfirmasi serah terima.
    - **Jika Ya:** Sistem menyimpan bukti serah terima ke `item_receipts`, memperbarui status barang di `found_items` menjadi `'Sudah Diambil'`, mencatat aktivitas serah terima di `item_logs`, dan menampilkan notifikasi berhasil.
 
+### 4.5 Laporan Saya
+1. User login dan membuka halaman **Laporan Saya** melalui navigasi utama.
+2. Sistem menampilkan semua laporan temuan dan kehilangan yang dibuat oleh akun aktif, berdasarkan `created_by` pada masing-masing tabel.
+3. User dapat membuka setiap laporan untuk melihat detail yang sama seperti pada Halaman Temuan atau Halaman Kehilangan.
+4. User dapat memilih **Ubah** untuk mengedit laporan miliknya. Sistem menampilkan form sesuai jenis laporan, mengisi nilai saat ini, memvalidasi perubahan, lalu menyimpan perubahan dan memperbarui daftar.
+5. User dapat memilih **Hapus** untuk laporan miliknya. Sistem menampilkan konfirmasi yang menyatakan bahwa penghapusan bersifat permanen; jika dibatalkan, laporan tetap ada. Jika dikonfirmasi, sistem menghapus laporan dan memperbarui daftar.
+6. Sistem hanya mengizinkan perubahan atau penghapusan jika `created_by` laporan sama dengan ID akun aktif. Pemeriksaan kepemilikan dilakukan saat query perubahan/penghapusan, bukan hanya dengan menyembunyikan tombol di UI.
+
 ---
 
 ## 5. Kebutuhan Fungsional & Halaman Aplikasi
@@ -127,13 +135,14 @@
 | **F-07** | **Pencarian & Filter Daftar** | Filter dan pencarian pada Halaman Temuan & Halaman Kehilangan berdasarkan kata kunci nama barang, kategori (`idx_barang_nama_kategori`), dan status (`idx_found_items_status`). |
 | **F-08** | **Detail Barang** | Halaman/dialog detail untuk melihat foto ukuran penuh dan seluruh atribut barang (termasuk panjang, lebar, tinggi, deskripsi, lokasi/pos, pelapor, dan status). |
 | **F-09** | **Klaim / Serah Terima** | Form konfirmasi berisi **nama**, **jam**, dan **bukti foto** (serta opsional NIM/keterangan) yang menyimpan ke `item_receipts`, mengubah status `found_items` ke `'Sudah Diambil'`, dan mencatat `item_logs`. |
+| **F-10** | **Halaman Laporan Saya** | Menampilkan seluruh laporan temuan dan kehilangan yang dibuat akun aktif, dengan akses ke detail dan aksi ubah/hapus untuk laporan milik sendiri. Penghapusan harus dikonfirmasi dan bersifat permanen. |
 
 ### Prioritas Lanjutan / Tentatif (Phase 2)
 
 | ID | Fitur | Catatan |
 | :--- | :--- | :--- |
-| **F-10** | **RBAC Admin vs Petugas vs Mahasiswa** | Pembatasan hak akses spesifik per peran (kelola `security_posts`, `categories`, `sp_HapusBarangTua`, atau verifikasi klaim khusus Satpam/Admin). |
-| **F-11** | **Tangkapan Kamera (Webcam)** | Pengambilan foto langsung dari webcam pada form Lapor Temuan dan Form Serah Terima sebagai pelengkap `JFileChooser`. |
+| **F-11** | **RBAC Admin vs Petugas vs Mahasiswa** | Pembatasan hak akses spesifik per peran (kelola `security_posts`, `categories`, `sp_HapusBarangTua`, atau verifikasi klaim khusus Satpam/Admin). |
+| **F-12** | **Tangkapan Kamera (Webcam)** | Pengambilan foto langsung dari webcam pada form Lapor Temuan dan Form Serah Terima sebagai pelengkap `JFileChooser`. |
 
 ---
 
@@ -158,14 +167,16 @@ Skema PostgreSQL di `temuindb.sql` menjadi acuan utama dan perlu disesuaikan pad
    - Seed `users` & `user_profiles` tersedia untuk **Mahasiswa**, **Karyawan**, dan **Satpam** (password demo SHA-256 `temuin123`), bersama seed `categories` dan `security_posts`.
 5. **Penyesuaian Hak Akses DB (`User Privileges`):**
    - Ditambahkan role `karyawan_temuin`, dan seluruh role operasional MVP (`satpam_temuin`, `karyawan_temuin`, `mahasiswa_temuin`) diberi hak `SELECT, INSERT, UPDATE` pada tabel operasional (tanpa `DELETE`) serta `EXECUTE` pada `sp_tambah_barang` dan `sp_GantiLokasiBarang`. Trigger function dibuat `SECURITY DEFINER` agar insert dari role non-admin tidak terblokir izin tabel `categories`/`item_logs`.
+6. **Laporan Saya:** Tidak memerlukan tabel baru. Gunakan `created_by` yang sudah tersedia pada `found_items` dan `lost_items` untuk mengambil laporan akun aktif dan membatasi operasi ubah/hapus hanya pada pemilik laporan. Query harus menyertakan ID user aktif sebagai parameter dan memeriksa jumlah baris yang berubah.
+   - **Catatan dampak penghapusan:** `item_logs` dan `item_receipts` memiliki foreign key `ON DELETE CASCADE` ke `found_items`. Menghapus laporan temuan akan ikut menghapus log aktivitas dan catatan/bukti serah terima terkait. UI harus memberi tahu pengguna bahwa penghapusan permanen juga menghapus riwayat tersebut sebelum meminta konfirmasi.
 
 ---
 
 ## 7. Kebutuhan Non-Fungsional
 
-1. **Usability:** Navigasi antar halaman utama (Dashboard, Kehilangan, Temuan) selalu konsisten; dialog konfirmasi Ya/Tidak tidak menghapus isian form ketika user memilih "Tidak".
+1. **Usability:** Navigasi antar halaman utama (Dashboard, Kehilangan, Temuan, Laporan Saya) selalu konsisten; dialog konfirmasi Ya/Tidak tidak menghapus isian form ketika user memilih "Tidak".
 2. **Integritas Data:** Validasi kolom wajib (termasuk angka positif untuk panjang/lebar/tinggi dan format jam serah terima) dilakukan di sisi Swing UI sebelum dialog konfirmasi dan dijaga oleh constraint PostgreSQL.
-3. **Keamanan Dasar:** Password pada `users` disimpan sebagai hash (misal BCrypt/SHA-256 + salt), dan seluruh query JDBC memakai `PreparedStatement` untuk mencegah SQL Injection.
+3. **Keamanan Dasar:** Password pada `users` disimpan sebagai hash (misal BCrypt/SHA-256 + salt), seluruh query JDBC memakai `PreparedStatement` untuk mencegah SQL Injection, dan operasi ubah/hapus laporan memverifikasi kepemilikan berdasarkan user aktif.
 4. **Kompatibilitas Layar:** Tampilan Swing tetap rapi pada resolusi minimal `1024x768`.
 
 ---
